@@ -186,4 +186,6 @@ cmd = [
 ].compact
 
 puts "Running: #{cmd.join(" ")}"
+# exec replaces the process without flushing, so piped or logged output lost this line.
+$stdout.flush
 exec(env, *cmd)

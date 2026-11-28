@@ -320,8 +320,11 @@ jobs:
           fi
           test -f app/assets/stylesheets/application.css
 
+      # The C-locale leg runs the app itself without UTF-8 too, not just the scaffold.
       - name: Boot in development
         working-directory: scaffold_app
+        env:
+          LC_ALL: ${{ matrix.locale }}
         run: bin/rails runner 'puts "development boot ok"'
 
       - name: Boot in production (eager loading)
@@ -329,6 +332,7 @@ jobs:
         env:
           RAILS_ENV: production
           SECRET_KEY_BASE: dummy
+          LC_ALL: ${{ matrix.locale }}
         run: bin/rails runner 'puts "production boot ok"'
 
       # Lives here, not in the shipped home test, so apps can switch drivers
@@ -336,6 +340,8 @@ jobs:
       # nor show that Cuprite's options survived Rails re-registering :cuprite.
       - name: Check the chosen driver is in use (CI-only)
         working-directory: scaffold_app
+        env:
+          LC_ALL: ${{ matrix.locale }}
         run: |
           if [ -d spec ]; then
             cat > spec/system/ci_driver_spec.rb <<'RUBY'
@@ -374,6 +380,8 @@ jobs:
 
       - name: Run generated test suite
         working-directory: scaffold_app
+        env:
+          LC_ALL: ${{ matrix.locale }}
         run: |
           if [ -d spec ]; then
             bundle exec rspec
