@@ -66,6 +66,8 @@ jobs:
             database: postgresql
             expected_driver: selenium_headless_chrome
             extra_args: ""
+            # Bun on PATH makes cssbundling use it even for esbuild apps (#65).
+            bun: true
           - name: devise-tailwind
             database: sqlite3
             expected_driver: selenium_headless_chrome
@@ -124,6 +126,12 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: "22"
+
+      - name: Set up Bun
+        if: matrix.bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.2.20"
 
       # Developers scaffold with Yarn 4, which takes ci_workflow.rb's
       # packageManager path; the image's default Yarn 1 would skip it.
@@ -241,6 +249,24 @@ jobs:
           elif grep -q setup-node "$ci"; then
             echo "Node setup added to an app with no package.json" >&2; exit 1
           fi
+
+      # The app's own CI has no Bun, so a non-Bun app must not need it.
+      - name: Check Bun on PATH left the app on Yarn
+        if: matrix.bun
+        working-directory: scaffold_app
+        run: |
+          command -v bun
+          for lockfile in bun.lock bun.lockb; do
+            if [ -e "$lockfile" ]; then echo "$lockfile was left in a non-Bun app" >&2; exit 1; fi
+          done
+          if grep -nE '\bbun(x| run) ' package.json Procfile.dev; then
+            echo "the app still calls Bun" >&2; exit 1
+          fi
+          grep -q '^"bootstrap@' yarn.lock
+          yarn install --immutable
+          # The gems' build tasks still run Bun here, so its lockfile must stay out of git.
+          git check-ignore -q bun.lock
+          git check-ignore -q bun.lockb
 
       # The app's own CI lint job runs this; generator output must pass it too.
       - name: Lint generated app
