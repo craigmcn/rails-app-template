@@ -1,3 +1,4 @@
+# encoding: utf-8
 # frozen_string_literal: true
 #
 # Rails application template — invoked via `rails new APP_NAME -m template.rb`.
@@ -6,6 +7,11 @@
 # pass custom argv through, so ENV is the handoff point).
 
 LIB = File.expand_path("lib/template", __dir__)
+
+# Thor's apply reads each module with Encoding.default_external, which a C or
+# unset locale makes US-ASCII. This file is read the same way, so its own UTF-8
+# strings rely on the magic comment on line 1 instead.
+Encoding.default_external = Encoding::UTF_8
 
 AUTH = ENV.fetch("SCAFFOLD_AUTH", "clearance")
 TEST = ENV.fetch("SCAFFOLD_TEST", "minitest")
