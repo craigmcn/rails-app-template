@@ -95,3 +95,4 @@ Dated write-ups of what each piece of work did and why, moved out of CLAUDE.md s
   - After a test run recreated `bun.lockb`, git ignored it.
   - Without Bun, no note is printed and no Bun files appear.
 - The `defaults` leg now installs Bun (`oven-sh/setup-bun`), and a new step checks the result. It fails on the pre-fix app. Writing it caught that `ls bun.lock bun.lockb` exits non-zero when either file is missing, so the step tests each file separately.
+- CI caught one more thing: on a public PR, Yarn 4 makes installs immutable by default, so the cleanup's `yarn install` (which has to add the CSS packages to `yarn.lock`) failed with YN0028. It now runs with `YARN_ENABLE_IMMUTABLE_INSTALLS=false`, and a local scaffold with immutable installs forced on now passes.

@@ -30,7 +30,8 @@ after_bundle do
   next if bun_lockfiles.empty?
 
   bun_lockfiles.each { |file| remove_file file }
-  # bun add already wrote the CSS packages into package.json; this records
-  # them in yarn.lock, which the app's CI installs from.
-  run "yarn install"
+  # bun add already wrote the CSS packages into package.json; this records them
+  # in yarn.lock. Yarn 4 refuses lockfile changes by default in CI (public PRs),
+  # and Yarn 1 ignores the variable.
+  run "YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install"
 end
