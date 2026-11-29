@@ -7,7 +7,9 @@ require "json"
 
 after_bundle do
   rspec = ENV.fetch("SCAFFOLD_TEST", "minitest") == "rspec"
-  node = File.exist?("package.json") && !File.exist?("bun.lock") && !File.exist?("bun.lockb")
+  # By the chosen bundler, not lockfiles: js_package_manager.rb has already
+  # moved any CSS packages Bun installed back onto Yarn.
+  node = File.exist?("package.json") && !bun_app?
 
   # Rescue: backticks raise when yarn isn't on PATH, which would abort the
   # rest of scaffolding over a version this only needs for Yarn 2+.
