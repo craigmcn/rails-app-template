@@ -7,22 +7,23 @@
 # and even after its own `yarn add` it writes `bun run` scripts. Only
 # --javascript=bun is a Bun app, so put the rest back on Yarn.
 after_bundle do
-  next if ENV.fetch("SCAFFOLD_JAVASCRIPT", "esbuild") == "bun" || !File.exist?("package.json")
+  next if bun_app? || !File.exist?("package.json")
 
   %w[package.json Procfile.dev].select { |file| File.exist?(file) }.each do |file|
     gsub_file(file, /\bbun run /) { "yarn " }
     gsub_file(file, /\bbunx /) { "npx " }
   end
-  # The gems' css:build/javascript:build tasks pick Bun the same way at run
-  # time, so on a machine with Bun the first test run recreates a lockfile.
+  # cssbundling's css:build picks Bun the same way at run time (and jsbundling's
+  # javascript:build once a bun.lockb exists), so a test run recreates a lockfile.
   if File.exist?(".gitignore")
     append_to_file ".gitignore", "\n# Not a Bun app: Bun recreates these locally when it's installed.\n/bun.lock\n/bun.lockb\n"
   end
   if system("command -v bun > /dev/null 2>&1")
     note_for_end <<~MESSAGE
-      Bun is installed here, so cssbundling-rails/jsbundling-rails build this
-      app's assets with Bun on this machine and leave a bun.lock(b) behind.
-      This is a Yarn app (its CI uses Yarn), so those lockfiles are gitignored.
+      Bun is installed here, so cssbundling-rails builds this app's CSS with Bun
+      on this machine (jsbundling-rails its JavaScript too, once a bun.lockb
+      exists) and leaves a Bun lockfile behind. This is a Yarn app (its CI uses
+      Yarn), so those lockfiles are gitignored.
     MESSAGE
   end
 
@@ -33,5 +34,11 @@ after_bundle do
   # bun add already wrote the CSS packages into package.json; this records them
   # in yarn.lock. Yarn 4 refuses lockfile changes by default in CI (public PRs),
   # and Yarn 1 ignores the variable.
-  run "YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install"
+  next if run("YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install", abort_on_failure: false)
+
+  note_for_end <<~MESSAGE, :warnings
+    js_package_manager.rb: `yarn install` failed after Bun installed the CSS
+    packages, so yarn.lock doesn't list them and the app's CI will fail at
+    `yarn install --immutable`. Run `yarn install` and commit yarn.lock.
+  MESSAGE
 end

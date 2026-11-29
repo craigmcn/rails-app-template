@@ -66,3 +66,10 @@ end
 def app_title
   File.basename(destination_root).split(/[-_]/).map(&:capitalize).join(" ")
 end
+
+# Only --javascript=bun makes a Bun app, never Bun's lockfiles (see
+# js_package_manager.rb). bun.config.js, which jsbundling's Bun installer writes
+# and Action Text checks too, covers `rails new -m template.rb` without the CLI.
+def bun_app?
+  ENV["SCAFFOLD_JAVASCRIPT"] == "bun" || File.exist?("bun.config.js")
+end
