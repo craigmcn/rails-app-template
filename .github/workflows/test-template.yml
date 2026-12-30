@@ -349,7 +349,7 @@ jobs:
           test -f app/assets/stylesheets/application.css
 
       # Builds that fail while scaffolding don't fail the scaffold, and booting
-      # doesn't build, so check here rather than at the test suite's test:prepare.
+      # doesn't build, so check each bundler gem here, not at test:prepare.
       - name: Build assets
         working-directory: scaffold_app
         env:
@@ -357,6 +357,8 @@ jobs:
         run: |
           if grep -q '"jsbundling-rails"' Gemfile; then bin/rails javascript:build; fi
           if grep -q '"cssbundling-rails"' Gemfile; then bin/rails css:build; fi
+          if grep -q '"tailwindcss-rails"' Gemfile; then bin/rails tailwindcss:build; fi
+          if grep -q '"dartsass-rails"' Gemfile; then bin/rails dartsass:build; fi
 
       # The C-locale leg runs the app itself without UTF-8 too, not just the scaffold.
       - name: Boot in development
