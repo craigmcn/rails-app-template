@@ -100,3 +100,10 @@ Dated write-ups of what each piece of work did and why, moved out of CLAUDE.md s
   - Deciding "Bun app" from `SCAFFOLD_JAVASCRIPT` alone broke `rails new --javascript=bun -m template.rb` run without the CLI: it deleted `bun.lockb` and added Node steps to CI. The shared `bun_app?` also checks for `bun.config.js`, the signal Action Text uses too.
   - The `devise-tailwind` leg installs Bun as well, covering the `bunx` rewrite. The step's bootstrap grep was dropped, since `yarn install --immutable` already fails when `yarn.lock` lacks a package.
 - CI caught one more thing: on a public PR, Yarn 4 makes installs immutable by default, so the cleanup's `yarn install` (which has to add the CSS packages to `yarn.lock`) failed with YN0028. It now runs with `YARN_ENABLE_IMMUTABLE_INSTALLS=false`, and a local scaffold with immutable installs forced on now passes.
+
+## Completed (2026-12-30)
+
+- The weekly runs on Dec 21 and Dec 28 failed on the three Bootstrap legs (`defaults`, `mysql-devise`, `javascript-webpack`) with `Undefined operation "red(#0d6efd) > 0"`. cssbundling-rails' Bootstrap installer adds `sass` unpinned, Sass 2.0.0 (Dec 16) removed the global built-ins that Bootstrap 5.3.9 (still the latest 5.x) calls, and the last green run (Dec 15) had installed sass 1.109.0. The Sass-fallback and Bulma legs got Sass 2.3.0 too and passed, since their stylesheets don't call those functions.
+- `sass_pin.rb`, applied straight after `js_package_manager.rb`, runs `yarn add sass@^1` (`bun add` for Bun apps) in Bootstrap apps. If that fails, an end-of-run warning says so.
+- The failure only showed up at the test suite's `test:prepare`: cssbundling's install-time build fails without failing the scaffold, and the boot checks don't build assets. A new `Build assets` step in the template CI runs `javascript:build`/`css:build` right after scaffolding.
+- Verified with a local SQLite + Bootstrap + esbuild scaffold: the lockfile resolves sass 1.109.0, both builds succeed, `bin/rails test:all` passes (system tests included) and RuboCop is clean. The Bun-app branch (`bun add`) isn't covered by the matrix or this check.
