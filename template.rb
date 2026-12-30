@@ -49,6 +49,7 @@ gem "json", "< 3"
 
 apply "#{LIB}/support.rb"
 apply "#{LIB}/js_package_manager.rb"
+apply "#{LIB}/sass_pin.rb"
 apply "#{LIB}/port.rb"
 apply "#{LIB}/db_credentials.rb"
 apply "#{LIB}/db_create.rb"
